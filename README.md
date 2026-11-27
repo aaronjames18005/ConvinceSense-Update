@@ -1,131 +1,44 @@
-# 🎙️ ConvinceSense
-> Real-Time Conversational Interest Detection System
+# ConvinceSense Update
 
-ConvinceSense analyses live sales calls and outputs a **Convincingness Score (1–5)**
-that reflects how interested a customer sounds — using both *what* they say and *how* they say it.
+> Status: Active experimental research prototype. Results are exploratory and are not a validated measure of real-world engagement.
 
----
+ConvinceSense Update is a Python prototype for real-time multimodal engagement analysis. It captures short audio segments, extracts acoustic and linguistic features, combines them into a 22-value vector, and uses a trained Random Forest model to estimate engagement on a 1–5 scale. The UI is built with Streamlit and includes a 3D sphere visualization.
 
 ## Architecture
 
-```text
-                     Microphone Input
-                            ↓
-                AudioCapture (sounddevice)
-                            ↓
-         AudioPreprocessor — normalise + silence filter
-                            ↓
-               ┌────────────┴────────────┐
-               │                         │
-       AcousticExtractor         SpeechRecognizer (Faster-Whisper)
-       (librosa: MFCC,                   ↓
-        pitch, energy)           LinguisticAnalyzer (DistilBERT)
-               │                 (sentiment, keywords)
-               └────────────┬────────────┘
-                            ↓
-               FusionModel (Random Forest)
-                            ↓
-             EngagementTracker → Streamlit Dashboard
+```mermaid
+flowchart LR
+  Mic[Microphone] --> Capture[Audio capture]
+  Capture --> Segment[3-second segments]
+  Segment --> Acoustic[MFCC + energy + pitch + ZCR]
+  Segment --> Speech[Speech recognition]
+  Speech --> Linguistic[Sentiment + keywords + intent]
+  Acoustic --> Fusion[22-feature fusion]
+  Linguistic --> Fusion
+  Fusion --> Model[Random Forest model]
+  Model --> Score[Engagement score 1-5]
+  Score --> Streamlit[Streamlit dashboard + sphere]
 ```
 
----
+## Details
 
-## Quick Start
+- Acoustic features: MFCC, energy, pitch, and zero-crossing rate
+- Linguistic features: DistilBERT sentiment, keyword detection, and intent detection
+- Model artifacts: `models/fusion_model.pkl` and `models/label_encoder.pkl`
+- Training data is synthetic, so predictions should not be treated as clinically or commercially validated
+- The current build uses a daemon thread and `queue.Queue` to simulate streaming input in the dashboard
+
+## Getting started
 
 ```bash
-# 1. Create a virtual environment
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-
-# 2. Install dependencies
 pip install -r requirements.txt
-
-# 3. Launch the dashboard
-streamlit run dashboard/app.py
-
-# — or — run headless in the terminal
-python main.py
+python -m streamlit run dashboard/app.py
 ```
 
-The dashboard is served at http://localhost:8501
+See [WALKTHROUGH.md](WALKTHROUGH.md) for the experiment flow.
 
----
+## Repository scope
 
-## Training the Fusion Model
+This is the current implementation. The earlier `Convincesense` repository is archived and superseded by this project.
 
-```bash
-# Using RAVDESS
-python training/train_model.py --ravdess data/ravdess
-
-# Using a custom CSV (columns: audio_path, transcript, score)
-python training/train_model.py --csv data/labeled_calls.csv
-```
-
-Without a trained model the system uses a built-in heuristic fallback.
-
----
-
-## Project Structure
-
-```
-convincesense/
-├── config.py                   ← All tunable parameters
-├── main.py                     ← Headless entry point
-├── requirements.txt
-├── modules/
-│   ├── audio_capture.py        ← SoundDevice microphone streaming
-│   ├── audio_preprocessor.py  ← Normalisation & silence filter
-│   ├── acoustic_extractor.py  ← Librosa: MFCC, pitch, energy
-│   ├── speech_recognizer.py   ← Faster-Whisper ASR
-│   ├── linguistic_analyzer.py ← DistilBERT sentiment + keywords
-│   ├── fusion_model.py        ← Random Forest classifier
-│   ├── engagement_tracker.py  ← Timeline of engagement records
-│   └── pipeline.py            ← Orchestrator (background thread)
-├── dashboard/
-│   └── app.py                 ← Streamlit real-time dashboard
-├── training/
-│   ├── data_loader.py         ← RAVDESS / CSV loaders
-│   └── train_model.py         ← CLI training script
-├── models/                    ← Saved model artifacts (.pkl)
-└── data/                      ← Place datasets here
-```
-
----
-
-## Score Scale
-
-| Score | Label             |
-| ----- | ----------------- |
-| 1     | Disengaged        |
-| 2     | Low Interest      |
-| 3     | Neutral           |
-| 4     | Interested        |
-| 5     | Highly Interested |
-
----
-
-## Technology Stack
-
-| Layer              | Technology               |
-| ------------------ | ------------------------ |
-| Language           | Python 3.9+              |
-| Audio Capture      | sounddevice              |
-| Audio Processing   | Librosa                  |
-| Speech Recognition | Faster-Whisper           |
-| NLP                | HuggingFace Transformers |
-| Machine Learning   | Scikit-Learn             |
-| Data Processing    | NumPy, Pandas            |
-| Visualisation      | Matplotlib               |
-| Dashboard          | Streamlit                |
-
----
-
-## Hardware Requirements
-
-| Component | Minimum               |
-| --------- | --------------------- |
-| CPU       | Intel i5 / AMD equiv. |
-| RAM       | 8 GB                  |
-| Storage   | 10 GB free            |
-| GPU       | Optional              |
-
-No GPU required — the system runs entirely on CPU.
+Built by [Aaron James](https://www.linkedin.com/in/aaron-james-9703a6388/).
